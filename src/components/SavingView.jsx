@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { saveBookmark } from '../services/raindropApi';
-import { getStoredToken, saveToken, FALLBACK_URL } from '../services/storage';
+import { extractAndStoreUrlToken, getActiveToken, saveToken, FALLBACK_URL } from '../services/storage';
 import { TokenPromptModal } from './TokenPromptModal';
 
 export function SavingView({ initialUrl, initialTitle, isClipboardMode }) {
@@ -52,7 +52,7 @@ export function SavingView({ initialUrl, initialTitle, isClipboardMode }) {
         alert('Clipboard is empty!');
         return;
       }
-      const token = getStoredToken();
+      const token = getActiveToken();
       performSave(clip, clip, token);
     } catch (err) {
       setStatus('error');
@@ -61,7 +61,8 @@ export function SavingView({ initialUrl, initialTitle, isClipboardMode }) {
   };
 
   useEffect(() => {
-    const token = getStoredToken();
+    extractAndStoreUrlToken();
+    const token = getActiveToken();
 
     if (isClipboardMode) {
       setSubText('Checking clipboard...');

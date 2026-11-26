@@ -10,8 +10,11 @@ import { TokenSettings } from './components/TokenSettings';
 import { RefreshCw } from 'lucide-react';
 
 export function App() {
-  const [urlParams, setUrlParams] = useState(() => new URLSearchParams(window.location.search));
-  const [token, setToken] = useState(() => getStoredToken());
+  const [urlParams] = useState(() => new URLSearchParams(window.location.search));
+  const [token, setToken] = useState(() => {
+    extractAndStoreUrlToken();
+    return getStoredToken();
+  });
 
   // Dashboard search & bookmark list state
   const [bookmarks, setBookmarks] = useState([]);
@@ -20,12 +23,6 @@ export function App() {
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
-  // Extract ?token= on first mount
-  useEffect(() => {
-    extractAndStoreUrlToken();
-    setToken(getStoredToken());
-  }, []);
 
   const targetUrl = urlParams.get('url');
   const targetTitle = urlParams.get('title');
