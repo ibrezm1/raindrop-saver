@@ -19,6 +19,8 @@ export function SavingView({ initialUrl, initialTitle, isClipboardMode }) {
     }
 
     setStatus('saving');
+    setPendingUrl(url);
+    setPendingTitle(title);
     setSubText(url);
 
     try {
@@ -91,21 +93,68 @@ export function SavingView({ initialUrl, initialTitle, isClipboardMode }) {
     performSave(pendingUrl, pendingTitle, newToken);
   };
 
-  const cardClass = `card ${status === 'success' ? 'success' : ''} ${status === 'error' ? 'error' : ''}`;
+  const cardClass = `card saving-card ${status === 'success' ? 'success' : ''} ${status === 'error' ? 'error' : ''}`;
+  const displayUrl = pendingUrl || initialUrl;
+  const showUrlBox = (status === 'saving' || status === 'success') && displayUrl;
 
   return (
     <div className={cardClass} style={{ textAlign: 'center' }}>
-      {status === 'saving' ? <div className="spinner" /> : null}
+      {status === 'saving' ? (
+        <div className="saving-icon-wrap">
+          <div className="saving-pulse-ring" />
+          <div className="spinner" />
+        </div>
+      ) : null}
 
-      <h2 style={{ fontSize: 20, margin: '0 0 8px 0', color: status === 'success' ? '#2ea043' : status === 'error' ? '#f85149' : '#f0f6fc' }}>
-        {status === 'saving' && 'Saving bookmark...'}
-        {status === 'success' && '✓ Saved to Raindrop!'}
+      {status === 'success' ? (
+        <div className="saving-icon-wrap">
+          <div className="success-badge">
+            <svg className="success-checkmark" viewBox="0 0 24 24">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+        </div>
+      ) : null}
+
+      {status === 'error' ? (
+        <div className="saving-icon-wrap">
+          <div className="error-badge">✕</div>
+        </div>
+      ) : null}
+
+      <h2
+        className="saving-title"
+        style={{
+          color:
+            status === 'success'
+              ? '#2ea043'
+              : status === 'error'
+                ? '#f85149'
+                : '#f0f6fc',
+        }}
+      >
+        {status === 'saving' && 'Saving to Raindrop...'}
+        {status === 'success' && 'Saved to Raindrop!'}
         {status === 'error' && 'Save failed'}
         {status === 'need_token' && 'Setup Required'}
         {status === 'clipboard_gesture' && 'Save Clipboard Link'}
       </h2>
 
-      <p className="sub">{errorMsg || subText}</p>
+      {pendingTitle && pendingTitle !== displayUrl && (status === 'saving' || status === 'success') ? (
+        <div className="saving-target-title">{pendingTitle}</div>
+      ) : null}
+
+      <p className="saving-sub">
+        {status === 'saving' ? 'Sending bookmark...' : errorMsg || subText}
+      </p>
+
+      {showUrlBox ? <div className="saving-url-box">{displayUrl}</div> : null}
+
+      {status === 'success' ? (
+        <div className="close-progress-track">
+          <div className="close-progress-bar" />
+        </div>
+      ) : null}
 
       {status === 'need_token' ? (
         <TokenPromptModal onSubmit={handleTokenSubmitted} />
@@ -123,6 +172,15 @@ export function SavingView({ initialUrl, initialTitle, isClipboardMode }) {
           </button>
         </div>
       ) : null}
+
+      <p className="tip" style={{ marginTop: 18 }}>
+        <a
+          href={window.location.origin + window.location.pathname}
+          style={{ color: 'var(--accent-blue-text)', textDecoration: 'none' }}
+        >
+          &rarr; Open Raindrop Saver &amp; Search
+        </a>
+      </p>
     </div>
   );
 }
