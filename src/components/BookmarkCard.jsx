@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Trash2, Plus, Check, X, StickyNote } from 'lucide-react';
+import { Trash2, Plus, Check, X, StickyNote, Copy, QrCode } from 'lucide-react';
 import { formatRelativeTime } from '../services/raindropApi';
+import { QrModal } from './QrModal';
 
 export function parseTags(input) {
   return input
@@ -26,6 +27,8 @@ export function BookmarkCard({
   const [editingNote, setEditingNote] = useState(false);
   const [noteInput, setNoteInput] = useState(item.note || '');
   const [savingNote, setSavingNote] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   useEffect(() => {
     setNoteInput(item.note || '');
@@ -91,6 +94,16 @@ export function BookmarkCard({
       setEditingNote(false);
     } finally {
       setSavingNote(false);
+    }
+  };
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(item.link);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Clipboard API unavailable
     }
   };
 
@@ -176,6 +189,24 @@ export function BookmarkCard({
           </button>
 
           <div style={styles.rightActions}>
+            <button
+              type="button"
+              className="card-icon-btn"
+              onClick={handleCopyLink}
+              title="Copy link"
+              style={copiedLink ? { color: '#3fb950' } : undefined}
+            >
+              {copiedLink ? <Check size={13} /> : <Copy size={13} />}
+              <span>{copiedLink ? 'Copied' : 'Copy'}</span>
+            </button>
+            <button
+              type="button"
+              className="card-icon-btn"
+              onClick={() => setShowQr(true)}
+              title="Show QR code"
+            >
+              <QrCode size={13} />
+            </button>
             <a
               href={`https://app.raindrop.io/my/0/item/${item._id}`}
               target="_blank"
@@ -266,6 +297,14 @@ export function BookmarkCard({
           </form>
         ) : null}
       </div>
+
+      {showQr ? (
+        <QrModal
+          url={item.link}
+          title={item.title}
+          onClose={() => setShowQr(false)}
+        />
+      ) : null}
     </div>
   );
 }

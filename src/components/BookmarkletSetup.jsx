@@ -1,15 +1,21 @@
 import React, { useState } from 'react';
-import { Copy, Check, ChevronDown, ChevronRight, Smartphone } from 'lucide-react';
+import { Copy, Check, ChevronDown, ChevronRight } from 'lucide-react';
 
-export function BookmarkletSetup() {
+export function BookmarkletSetup({ token }) {
   const [copiedKey, setCopiedKey] = useState(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [includeToken, setIncludeToken] = useState(false);
 
   const baseUrl = window.location.origin + window.location.pathname;
+  const shouldEmbedToken = Boolean(includeToken && token);
 
-  const pageBookmarklet = `javascript:(function(){const u=encodeURIComponent(location.href);const t=encodeURIComponent(document.title);window.open('${baseUrl}?url='+u+'&title='+t,'_blank');})();`;
+  const pageBookmarklet = shouldEmbedToken
+    ? `javascript:(function(){const u=encodeURIComponent(location.href);const t=encodeURIComponent(document.title);const token='${token}';window.open('${baseUrl}?url='+u+'&title='+t+'&token='+token,'_blank');})();`
+    : `javascript:(function(){const u=encodeURIComponent(location.href);const t=encodeURIComponent(document.title);window.open('${baseUrl}?url='+u+'&title='+t,'_blank');})();`;
 
-  const clipBookmarklet = `javascript:(async function(){try{const c=(await navigator.clipboard.readText()||'').trim();if(/^https?:\\/\\//i.test(c)){window.open('${baseUrl}?url='+encodeURIComponent(c)+'&title='+encodeURIComponent(c),'_blank');}else{window.open('${baseUrl}?clipboard=1','_blank');}}catch(e){window.open('${baseUrl}?clipboard=1','_blank');}})();`;
+  const clipBookmarklet = shouldEmbedToken
+    ? `javascript:(async function(){try{const c=(await navigator.clipboard.readText()||'').trim();const token='${token}';if(/^https?:\\/\\//i.test(c)){window.open('${baseUrl}?url='+encodeURIComponent(c)+'&title='+encodeURIComponent(c)+'&token='+token,'_blank');}else{window.open('${baseUrl}?clipboard=1&token='+token,'_blank');}}catch(e){window.open('${baseUrl}?clipboard=1&token=${token}','_blank');}})();`
+    : `javascript:(async function(){try{const c=(await navigator.clipboard.readText()||'').trim();if(/^https?:\\/\\//i.test(c)){window.open('${baseUrl}?url='+encodeURIComponent(c)+'&title='+encodeURIComponent(c),'_blank');}else{window.open('${baseUrl}?clipboard=1','_blank');}}catch(e){window.open('${baseUrl}?clipboard=1','_blank');}})();`;
 
   const copyToClipboard = (text, key) => {
     navigator.clipboard.writeText(text);
@@ -30,10 +36,24 @@ export function BookmarkletSetup() {
 
       {!isCollapsed ? (
         <div>
-          <p className="tip" style={{ marginBottom: 12 }}>
+          <p className="tip" style={{ marginBottom: 10 }}>
             <strong>Desktop:</strong> Drag the green button to your bookmarks bar.<br />
             <strong>Mobile:</strong> Tap <strong>Copy</strong>, bookmark any page in Safari/Chrome, and paste this as the URL.
           </p>
+
+          <label style={styles.checkboxRow}>
+            <input
+              type="checkbox"
+              checked={shouldEmbedToken}
+              disabled={!token}
+              onChange={(e) => setIncludeToken(e.target.checked)}
+              style={{ accentColor: 'var(--accent-blue)', width: 15, height: 15, cursor: token ? 'pointer' : 'not-allowed' }}
+            />
+            <span style={{ color: token ? 'var(--text-secondary)' : 'var(--text-muted)' }}>
+              Include LocalStorage token in bookmarklet link
+              {!token ? ' (save a token below first)' : ''}
+            </span>
+          </label>
 
           <div style={styles.item}>
             <div className="bookmarklet-header-mobile" style={styles.header}>
@@ -82,6 +102,15 @@ export function BookmarkletSetup() {
 }
 
 const styles = {
+  checkboxRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    fontSize: '12px',
+    marginBottom: '12px',
+    cursor: 'pointer',
+    userSelect: 'none',
+  },
   item: {
     background: 'var(--bg-primary)',
     border: '1px solid var(--border-muted)',

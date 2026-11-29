@@ -255,7 +255,7 @@ export function App() {
       <QuickSave onSaveUrl={handleQuickSaveUrl} />
 
       {/* 🔖 Bookmarklets */}
-      <BookmarkletSetup />
+      <BookmarkletSetup token={token} />
 
       {/* 🔑 API Token Settings */}
       <TokenSettings
