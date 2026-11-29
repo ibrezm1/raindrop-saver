@@ -1,5 +1,6 @@
-import React from 'react';
-import { BookmarkCard } from './BookmarkCard';
+import React, { useState } from 'react';
+import { Trash2, Tag } from 'lucide-react';
+import { BookmarkCard, parseTags } from './BookmarkCard';
 
 export function BookmarkList({
   items,
@@ -9,8 +10,20 @@ export function BookmarkList({
   query,
   onLoadMore,
   hasMore,
+  onDeleteOne,
+  onBulkDelete,
+  onUpdateTags,
+  onUpdateNote,
+  onBulkAddTags,
 }) {
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkTagInput, setBulkTagInput] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
+
   const loadedSoFar = items.length;
+  const visibleIds = items.map((item) => item._id);
+  const activeSelected = selectedIds.filter((id) => visibleIds.includes(id));
+  const allSelected = items.length > 0 && activeSelected.length === items.length;
 
   let headerText = 'Top Newly Added Links';
   if (query) {
@@ -19,11 +32,104 @@ export function BookmarkList({
     headerText = `Top Newly Added Links (${loadedSoFar} of ${totalCount.toLocaleString()})`;
   }
 
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(visibleIds);
+    }
+  };
+
+  const handleBulkTagSubmit = async (e) => {
+    e.preventDefault();
+    const tags = parseTags(bulkTagInput);
+    if (tags.length === 0 || activeSelected.length === 0) return;
+
+    setBulkBusy(true);
+    try {
+      await onBulkAddTags(activeSelected, tags);
+      setBulkTagInput('');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleBulkDeleteClick = async () => {
+    if (activeSelected.length === 0) return;
+    if (!confirm(`Delete ${activeSelected.length} selected bookmark(s) to Raindrop Trash?`)) {
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      await onBulkDelete(activeSelected);
+      setSelectedIds([]);
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   return (
     <div>
       <div style={styles.headerRow}>
         <span>{loading && items.length === 0 ? 'Searching...' : headerText}</span>
+        {items.length > 0 ? (
+          <button
+            type="button"
+            style={styles.selectAllBtn}
+            onClick={toggleSelectAll}
+          >
+            {allSelected ? 'Deselect All' : 'Select All'}
+          </button>
+        ) : null}
       </div>
+
+      {activeSelected.length > 0 ? (
+        <div className="bulk-bar">
+          <div className="bulk-bar-top">
+            <strong>{activeSelected.length} selected</strong>
+            <button
+              type="button"
+              style={styles.selectAllBtn}
+              onClick={() => setSelectedIds([])}
+            >
+              Clear selection
+            </button>
+          </div>
+          <form onSubmit={handleBulkTagSubmit} className="bulk-bar-actions">
+            <input
+              type="text"
+              value={bulkTagInput}
+              onChange={(e) => setBulkTagInput(e.target.value)}
+              placeholder="Add tags (e.g. archive, read-later)"
+              disabled={bulkBusy}
+              style={{ padding: '7px 10px', fontSize: 13, minHeight: 34 }}
+            />
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={bulkBusy || !bulkTagInput.trim()}
+              style={{ minHeight: 34, padding: '6px 12px' }}
+            >
+              <Tag size={13} /> Tag ({activeSelected.length})
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={bulkBusy}
+              onClick={handleBulkDeleteClick}
+              style={{ minHeight: 34, padding: '6px 12px' }}
+            >
+              <Trash2 size={13} /> Delete ({activeSelected.length})
+            </button>
+          </form>
+        </div>
+      ) : null}
 
       {error ? (
         <div style={styles.errorMsg}>Error: {error}</div>
@@ -44,7 +150,15 @@ export function BookmarkList({
 
       <div style={styles.list}>
         {items.map((item) => (
-          <BookmarkCard key={item._id} item={item} />
+          <BookmarkCard
+            key={item._id}
+            item={item}
+            isSelected={activeSelected.includes(item._id)}
+            onToggleSelect={toggleSelect}
+            onDelete={onDeleteOne}
+            onUpdateTags={onUpdateTags}
+            onUpdateNote={onUpdateNote}
+          />
         ))}
       </div>
 
@@ -76,6 +190,14 @@ const styles = {
     marginBottom: '8px',
     fontSize: '12px',
     color: 'var(--text-muted)',
+  },
+  selectAllBtn: {
+    background: 'none',
+    border: 'none',
+    color: 'var(--accent-blue-text)',
+    cursor: 'pointer',
+    fontSize: '12px',
+    padding: 0,
   },
   list: {
     display: 'flex',

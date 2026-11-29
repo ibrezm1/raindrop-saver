@@ -1,6 +1,14 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { extractAndStoreUrlToken, getStoredToken, saveToken, clearStoredToken } from './services/storage';
-import { fetchBookmarks, saveBookmark } from './services/raindropApi';
+import {
+  fetchBookmarks,
+  saveBookmark,
+  deleteBookmark,
+  deleteBookmarks,
+  updateBookmarkTags,
+  updateBookmarkNote,
+  bulkAddTags,
+} from './services/raindropApi';
 import { SavingView } from './components/SavingView';
 import { SearchSection } from './components/SearchSection';
 import { BookmarkList } from './components/BookmarkList';
@@ -119,6 +127,68 @@ export function App() {
     }
   };
 
+  const handleDeleteOne = async (id) => {
+    const activeToken = getStoredToken();
+    try {
+      await deleteBookmark({ id, token: activeToken });
+      setBookmarks((prev) => prev.filter((item) => item._id !== id));
+      setTotalCount((prev) => Math.max(0, prev - 1));
+    } catch (err) {
+      alert(`Delete failed: ${err.message}`);
+    }
+  };
+
+  const handleBulkDelete = async (ids) => {
+    const activeToken = getStoredToken();
+    try {
+      await deleteBookmarks({ ids, token: activeToken });
+      setBookmarks((prev) => prev.filter((item) => !ids.includes(item._id)));
+      setTotalCount((prev) => Math.max(0, prev - ids.length));
+    } catch (err) {
+      alert(`Bulk delete failed: ${err.message}`);
+    }
+  };
+
+  const handleUpdateTags = async (id, tags) => {
+    const activeToken = getStoredToken();
+    try {
+      await updateBookmarkTags({ id, tags, token: activeToken });
+      setBookmarks((prev) =>
+        prev.map((item) => (item._id === id ? { ...item, tags } : item))
+      );
+    } catch (err) {
+      alert(`Failed to update tags: ${err.message}`);
+    }
+  };
+
+  const handleUpdateNote = async (id, note) => {
+    const activeToken = getStoredToken();
+    try {
+      await updateBookmarkNote({ id, note, token: activeToken });
+      setBookmarks((prev) =>
+        prev.map((item) => (item._id === id ? { ...item, note } : item))
+      );
+    } catch (err) {
+      alert(`Failed to update note: ${err.message}`);
+    }
+  };
+
+  const handleBulkAddTags = async (ids, tagsToAdd) => {
+    const activeToken = getStoredToken();
+    try {
+      await bulkAddTags({ ids, tags: tagsToAdd, token: activeToken });
+      setBookmarks((prev) =>
+        prev.map((item) => {
+          if (!ids.includes(item._id)) return item;
+          const merged = Array.from(new Set([...(item.tags || []), ...tagsToAdd]));
+          return { ...item, tags: merged };
+        })
+      );
+    } catch (err) {
+      alert(`Bulk tag failed: ${err.message}`);
+    }
+  };
+
   // If invoked via bookmarklet, show the saving view
   if (isSavingMode) {
     return (
@@ -137,9 +207,18 @@ export function App() {
         <h1 style={{ fontSize: 22, margin: '0 0 6px 0', color: 'var(--text-primary)' }}>
           Raindrop Saver &amp; Search
         </h1>
-        <p className="sub" style={{ margin: 0 }}>
+        <p className="sub" style={{ margin: '0 0 10px 0' }}>
           Save bookmarks, browse recent links, or search Raindrop
         </p>
+        <a
+          href="https://app.raindrop.io/my/0/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-secondary"
+          style={{ padding: '5px 12px', minHeight: 30, fontSize: 12 }}
+        >
+          Open Raindrop App ↗
+        </a>
       </div>
 
       {/* 🔍 Search & Browse */}
@@ -165,6 +244,11 @@ export function App() {
         query={searchQuery}
         onLoadMore={handleLoadMore}
         hasMore={bookmarks.length < totalCount}
+        onDeleteOne={handleDeleteOne}
+        onBulkDelete={handleBulkDelete}
+        onUpdateTags={handleUpdateTags}
+        onUpdateNote={handleUpdateNote}
+        onBulkAddTags={handleBulkAddTags}
       />
 
       {/* ⚡ Quick Save */}

@@ -1,32 +1,24 @@
-import { clearStoredToken, FALLBACK_URL } from './storage';
+import { clearStoredToken } from './storage';
 
 const API_BASE = 'https://api.raindrop.io/rest/v1';
 
-export async function saveBookmark({ url, title, token }) {
-  if (!url) throw new Error('No URL provided');
-  if (!token) throw new Error('Raindrop API Token is required');
-
-  let normalizedUrl = url.trim();
-  if (!/^https?:\/\//i.test(normalizedUrl)) {
-    if (normalizedUrl.includes('.') && !normalizedUrl.includes(' ')) {
-      normalizedUrl = 'https://' + normalizedUrl;
-    } else {
-      throw new Error('Invalid URL format');
-    }
+async function apiRequest(path, { method = 'GET', token, body } = {}) {
+  if (!token) {
+    throw new Error('Raindrop API Token is required');
   }
 
-  const response = await fetch(`${API_BASE}/raindrop`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      link: normalizedUrl,
-      title: title || normalizedUrl,
-      pleaseParse: {},
-    }),
+  const headers = {
+    Accept: 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
   if (!response.ok) {
@@ -41,6 +33,29 @@ export async function saveBookmark({ url, title, token }) {
   return await response.json();
 }
 
+export async function saveBookmark({ url, title, token }) {
+  if (!url) throw new Error('No URL provided');
+
+  let normalizedUrl = url.trim();
+  if (!/^https?:\/\//i.test(normalizedUrl)) {
+    if (normalizedUrl.includes('.') && !normalizedUrl.includes(' ')) {
+      normalizedUrl = 'https://' + normalizedUrl;
+    } else {
+      throw new Error('Invalid URL format');
+    }
+  }
+
+  return apiRequest('/raindrop', {
+    method: 'POST',
+    token,
+    body: {
+      link: normalizedUrl,
+      title: title || normalizedUrl,
+      pleaseParse: {},
+    },
+  });
+}
+
 export async function fetchBookmarks({ query = '', page = 0, perPage = 10, token }) {
   if (!token) {
     throw new Error('Please set your Raindrop API token in settings first.');
@@ -53,28 +68,51 @@ export async function fetchBookmarks({ query = '', page = 0, perPage = 10, token
     fullSearch = fullSearch ? `${fullSearch} -#xxx` : '-#xxx';
   }
 
-  let url = `${API_BASE}/raindrops/0?perpage=${perPage}&page=${page}&sort=-created`;
+  let path = `/raindrops/0?perpage=${perPage}&page=${page}&sort=-created`;
   if (fullSearch) {
-    url += `&search=${encodeURIComponent(fullSearch)}`;
+    path += `&search=${encodeURIComponent(fullSearch)}`;
   }
 
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-    },
+  return apiRequest(path, { method: 'GET', token });
+}
+
+export async function deleteBookmark({ id, token }) {
+  return apiRequest(`/raindrop/${id}`, {
+    method: 'DELETE',
+    token,
   });
+}
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      clearStoredToken();
-      throw new Error('Unauthorized: Invalid or expired API token.');
-    }
-    throw new Error(`Raindrop API request failed (${response.status})`);
-  }
+export async function deleteBookmarks({ ids, token }) {
+  return apiRequest('/raindrops/0', {
+    method: 'DELETE',
+    token,
+    body: { ids },
+  });
+}
 
-  return await response.json();
+export async function updateBookmark({ id, data, token }) {
+  return apiRequest(`/raindrop/${id}`, {
+    method: 'PUT',
+    token,
+    body: data,
+  });
+}
+
+export async function updateBookmarkTags({ id, tags, token }) {
+  return updateBookmark({ id, data: { tags }, token });
+}
+
+export async function updateBookmarkNote({ id, note, token }) {
+  return updateBookmark({ id, data: { note }, token });
+}
+
+export async function bulkAddTags({ ids, tags, token }) {
+  return apiRequest('/raindrops/0', {
+    method: 'PUT',
+    token,
+    body: { ids, tags },
+  });
 }
 
 export function formatRelativeTime(dateString) {

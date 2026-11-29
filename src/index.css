@@ -281,6 +281,21 @@ body {
   border-color: var(--text-muted);
 }
 
+.btn-danger {
+  background: rgba(248, 81, 73, 0.14);
+  color: var(--accent-red);
+  border: 1px solid rgba(248, 81, 73, 0.4);
+}
+.btn-danger:hover {
+  background: var(--accent-red);
+  color: #ffffff;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .input-group {
   display: flex;
   gap: 8px;
@@ -363,6 +378,101 @@ input[type="text"]:focus, input[type="password"]:focus {
 .bookmark-card:hover {
   border-color: var(--accent-blue-text);
   background-color: var(--bg-secondary);
+}
+
+.bookmark-card.selected {
+  border-color: var(--accent-blue-text);
+  background-color: rgba(31, 111, 235, 0.08);
+}
+
+.bookmark-checkbox {
+  width: 17px;
+  height: 17px;
+  margin-top: 3px;
+  accent-color: var(--accent-blue);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.bulk-bar {
+  background: var(--bg-primary);
+  border: 1px solid var(--accent-blue);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: cardEnter 0.2s ease-out;
+}
+
+.bulk-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.bulk-bar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.tag-remove-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 0 0 4px;
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0.7;
+}
+.tag-remove-btn:hover {
+  opacity: 1;
+}
+
+.add-tag-pill {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-default);
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.add-tag-pill:hover {
+  border-color: var(--accent-blue-text);
+  color: var(--accent-blue-text);
+}
+
+.card-icon-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 3px 5px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  transition: color 0.15s, background-color 0.15s;
+}
+.card-icon-btn:hover {
+  color: var(--accent-red);
+  background: rgba(248, 81, 73, 0.12);
+}
+.card-icon-btn.confirming {
+  color: #ffffff;
+  background: var(--accent-red);
+  padding: 2px 7px;
+  font-weight: 600;
 }
 
 .bookmark-thumb {

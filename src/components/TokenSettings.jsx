@@ -84,7 +84,7 @@ export function TokenSettings({ token, onSaveToken, onClearToken }) {
 
       <p className="tip" style={{ marginTop: 18, textAlign: 'center' }}>
         <a
-          href="https://app.raindrop.io"
+          href="https://app.raindrop.io/my/0/"
           target="_blank"
           rel="noopener noreferrer"
           style={{ color: 'var(--accent-blue-text)', textDecoration: 'none' }}
