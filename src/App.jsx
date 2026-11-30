@@ -15,7 +15,7 @@ import { BookmarkList } from './components/BookmarkList';
 import { QuickSave } from './components/QuickSave';
 import { BookmarkletSetup } from './components/BookmarkletSetup';
 import { TokenSettings } from './components/TokenSettings';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Search, Settings } from 'lucide-react';
 
 export function App() {
   const [urlParams] = useState(() => new URLSearchParams(window.location.search));
@@ -23,6 +23,7 @@ export function App() {
     extractAndStoreUrlToken();
     return getStoredToken();
   });
+  const [activeTab, setActiveTab] = useState('search'); // 'search' | 'settings'
 
   // Dashboard search & bookmark list state
   const [bookmarks, setBookmarks] = useState([]);
@@ -203,7 +204,7 @@ export function App() {
   return (
     <div className="card">
       {/* App Header */}
-      <div style={{ textAlign: 'center', marginBottom: 20 }}>
+      <div style={{ textAlign: 'center', marginBottom: 16 }}>
         <h1 style={{ fontSize: 22, margin: '0 0 6px 0', color: 'var(--text-primary)' }}>
           Raindrop Saver &amp; Search
         </h1>
@@ -221,48 +222,90 @@ export function App() {
         </a>
       </div>
 
-      {/* 🔍 Search & Browse */}
-      <div className="section-title">
-        <span>🔍 Search &amp; Recent Links</span>
+      {/* Navigation Tabs */}
+      <div className="tabs-nav" role="tablist">
         <button
           type="button"
-          className="btn btn-secondary"
-          style={{ padding: '4px 8px', fontSize: 11 }}
-          onClick={handleRefresh}
+          role="tab"
+          aria-selected={activeTab === 'search'}
+          className={`tab-btn ${activeTab === 'search' ? 'active' : ''}`}
+          onClick={() => setActiveTab('search')}
         >
-          <RefreshCw size={12} /> Refresh
+          <Search size={14} /> Search
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'settings'}
+          className={`tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
+          onClick={() => setActiveTab('settings')}
+        >
+          <Settings size={14} /> Settings
+          {!token ? <span className="tab-badge-warn" title="No API token saved" /> : null}
         </button>
       </div>
 
-      <SearchSection activeQuery={searchQuery} onSearch={handleSearch} />
+      {activeTab === 'search' ? (
+        <>
+          {!token ? (
+            <div style={{ textAlign: 'center', marginBottom: 12 }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ width: '100%' }}
+                onClick={() => setActiveTab('settings')}
+              >
+                🔑 Configure Raindrop API Token in Settings
+              </button>
+            </div>
+          ) : null}
 
-      <BookmarkList
-        items={bookmarks}
-        totalCount={totalCount}
-        loading={loading}
-        error={error}
-        query={searchQuery}
-        onLoadMore={handleLoadMore}
-        hasMore={bookmarks.length < totalCount}
-        onDeleteOne={handleDeleteOne}
-        onBulkDelete={handleBulkDelete}
-        onUpdateTags={handleUpdateTags}
-        onUpdateNote={handleUpdateNote}
-        onBulkAddTags={handleBulkAddTags}
-      />
+          {/* 🔍 Search & Browse */}
+          <div className="section-title" style={{ marginTop: 4 }}>
+            <span>🔍 Search &amp; Recent Links</span>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ padding: '4px 8px', fontSize: 11 }}
+              onClick={handleRefresh}
+            >
+              <RefreshCw size={12} /> Refresh
+            </button>
+          </div>
 
-      {/* ⚡ Quick Save */}
-      <QuickSave onSaveUrl={handleQuickSaveUrl} />
+          <SearchSection activeQuery={searchQuery} onSearch={handleSearch} />
 
-      {/* 🔖 Bookmarklets */}
-      <BookmarkletSetup token={token} />
+          <BookmarkList
+            items={bookmarks}
+            totalCount={totalCount}
+            loading={loading}
+            error={error}
+            query={searchQuery}
+            onLoadMore={handleLoadMore}
+            hasMore={bookmarks.length < totalCount}
+            onDeleteOne={handleDeleteOne}
+            onBulkDelete={handleBulkDelete}
+            onUpdateTags={handleUpdateTags}
+            onUpdateNote={handleUpdateNote}
+            onBulkAddTags={handleBulkAddTags}
+          />
 
-      {/* 🔑 API Token Settings */}
-      <TokenSettings
-        token={token}
-        onSaveToken={handleSaveToken}
-        onClearToken={handleClearToken}
-      />
+          {/* ⚡ Quick Save */}
+          <QuickSave onSaveUrl={handleQuickSaveUrl} />
+        </>
+      ) : (
+        <>
+          {/* 🔖 Bookmarklets */}
+          <BookmarkletSetup token={token} />
+
+          {/* 🔑 API Token Settings */}
+          <TokenSettings
+            token={token}
+            onSaveToken={handleSaveToken}
+            onClearToken={handleClearToken}
+          />
+        </>
+      )}
     </div>
   );
 }
