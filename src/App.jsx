@@ -260,6 +260,9 @@ export function App() {
             </div>
           ) : null}
 
+          {/* ⚡ Quick Save (Clipboard + Collapsible Paste URL) */}
+          <QuickSave onSaveUrl={handleQuickSaveUrl} />
+
           {/* 🔍 Search & Browse */}
           <div className="section-title" style={{ marginTop: 4 }}>
             <span>🔍 Search &amp; Recent Links</span>
@@ -289,9 +292,6 @@ export function App() {
             onUpdateNote={handleUpdateNote}
             onBulkAddTags={handleBulkAddTags}
           />
-
-          {/* ⚡ Quick Save */}
-          <QuickSave onSaveUrl={handleQuickSaveUrl} />
         </>
       ) : (
         <>

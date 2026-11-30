@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Clipboard, Send } from 'lucide-react';
+import { Clipboard, Link2, ChevronDown, ChevronUp, Send } from 'lucide-react';
 
 export function QuickSave({ onSaveUrl }) {
   const [urlInput, setUrlInput] = useState('');
+  const [showManual, setShowManual] = useState(false);
 
   const handleManualSubmit = (e) => {
     e.preventDefault();
@@ -10,6 +11,7 @@ export function QuickSave({ onSaveUrl }) {
     if (trimmed) {
       onSaveUrl(trimmed, trimmed);
       setUrlInput('');
+      setShowManual(false);
     }
   };
 
@@ -25,36 +27,49 @@ export function QuickSave({ onSaveUrl }) {
       }
       onSaveUrl(text, text);
     } catch (err) {
-      alert(`Could not access clipboard: ${err.message}\nPlease paste the URL manually.`);
+      setShowManual(true);
+      alert(`Could not access clipboard: ${err.message}\nPlease paste the URL below.`);
     }
   };
 
   return (
-    <div>
-      <div className="section-title">⚡ Quick Save</div>
-
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', gap: 8 }}>
         <button
           type="button"
           className="btn btn-primary"
-          style={{ flex: 1, padding: '10px' }}
+          style={{ flex: 1 }}
           onClick={handleClipboardClick}
         >
           <Clipboard size={14} /> Save from Clipboard
         </button>
+
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setShowManual((prev) => !prev)}
+          aria-expanded={showManual}
+          title="Paste a URL manually"
+        >
+          <Link2 size={14} /> Paste URL
+          {showManual ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </button>
       </div>
 
-      <form onSubmit={handleManualSubmit} className="input-group">
-        <input
-          type="text"
-          value={urlInput}
-          onChange={(e) => setUrlInput(e.target.value)}
-          placeholder="https://example.com/article"
-        />
-        <button type="submit" className="btn btn-secondary">
-          <Send size={14} /> Save
-        </button>
-      </form>
+      {showManual ? (
+        <form onSubmit={handleManualSubmit} className="input-group" style={{ marginTop: 8, marginBottom: 0 }}>
+          <input
+            type="text"
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            placeholder="https://example.com/article"
+            autoFocus
+          />
+          <button type="submit" className="btn btn-green">
+            <Send size={14} /> Save
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 }
